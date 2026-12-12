@@ -19,6 +19,7 @@ import { LambdaInvoke } from 'aws-cdk-lib/aws-scheduler-targets';
 import * as sns from 'aws-cdk-lib/aws-sns';
 import * as subs from 'aws-cdk-lib/aws-sns-subscriptions';
 import type { Construct } from 'constructs';
+import { Observability } from './observability.js';
 
 export interface VigiaStackProps extends StackProps {
   /** Correo que recibe las alertas (requiere confirmar la suscripción). */
@@ -284,6 +285,17 @@ export class VigiaStack extends Stack {
       memoryLimit: 256,
     });
 
+    // ---------------- Observabilidad ----------------
+    const observability = new Observability(this, 'Observability', {
+      checkerFn,
+      diagnoseFn,
+      apiFn,
+      api,
+      table,
+      alertsTopic,
+      siteUrl,
+    });
+
     // ---------------- Salidas ----------------
     new CfnOutput(this, 'SiteUrl', { value: siteUrl, description: 'Página de estado pública' });
     new CfnOutput(this, 'DemoTargetUrl', { value: `${siteUrl}/api/demo/target`, description: 'Sitio de demostración' });
@@ -292,6 +304,10 @@ export class VigiaStack extends Stack {
     new CfnOutput(this, 'UserPoolClientId', { value: userPoolClient.userPoolClientId });
     new CfnOutput(this, 'TableName', { value: table.tableName });
     new CfnOutput(this, 'AlertsTopicArn', { value: alertsTopic.topicArn });
+    new CfnOutput(this, 'DashboardUrl', {
+      value: `https://${this.region}.console.aws.amazon.com/cloudwatch/home?region=${this.region}#dashboards/dashboard/${observability.dashboard.dashboardName}`,
+      description: 'Dashboard de CloudWatch',
+    });
   }
 
   /**

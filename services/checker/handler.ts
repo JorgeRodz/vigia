@@ -25,17 +25,20 @@ export async function handler(_event: unknown, context: Context): Promise<{ chec
   const results = await Promise.allSettled(monitors.map(checkMonitor));
 
   let failed = 0;
+  const probes: ProbeResult[] = [];
   results.forEach((r, i) => {
-    if (r.status === 'rejected') {
+    if (r.status === 'fulfilled') probes.push(r.value);
+    else {
       failed++;
       logger.error('Error revisando monitor', { monitorId: monitors[i]?.id, error: r.reason as Error });
     }
   });
+  publishFleetMetrics(probes);
   logger.info('Ronda de revisiones terminada', { checked: monitors.length, failed });
   return { checked: monitors.length, failed };
 }
 
-async function checkMonitor(monitor: Monitor): Promise<void> {
+async function checkMonitor(monitor: Monitor): Promise<ProbeResult> {
   const result = await probe(monitor);
 
   await Promise.all([
@@ -55,6 +58,7 @@ async function checkMonitor(monitor: Monitor): Promise<void> {
     tlsDaysLeft: result.tlsDaysLeft,
     openIncidentId,
   });
+  return result;
 }
 
 /**
@@ -116,16 +120,32 @@ async function notify(event: IncidentEvent): Promise<void> {
 
 /**
  * Publica disponibilidad y latencia por monitor en CloudWatch (namespace "Vigia").
- * singleMetric() permite una dimensión distinta (MonitorId) para cada sitio.
+ * singleMetric() permite dimensiones distintas para cada sitio; MonitorName hace
+ * legibles las gráficas del dashboard.
  */
 function publishMetrics(monitor: Monitor, r: ProbeResult): void {
   const metric = metrics.singleMetric();
-  metric.addDimension('MonitorId', monitor.id);
-  metric.addMetadata('MonitorName', monitor.name);
+  metric.addDimensions({ MonitorId: monitor.id, MonitorName: monitor.name });
   metric.addMetric('Availability', MetricUnit.Percent, r.status === 'DOWN' ? 0 : 100);
   if (r.latencyMs !== undefined && r.status !== 'DOWN') {
     const latency = metrics.singleMetric();
-    latency.addDimension('MonitorId', monitor.id);
+    latency.addDimensions({ MonitorId: monitor.id, MonitorName: monitor.name });
     latency.addMetric('Latency', MetricUnit.Milliseconds, r.latencyMs);
+  }
+}
+
+/**
+ * Métricas de toda la ronda, sin dimensión por monitor. Son fijas aunque los
+ * monitores cambien desde el panel, así que sirven para la alarma de anomalías.
+ */
+function publishFleetMetrics(results: ProbeResult[]): void {
+  if (!results.length) return;
+  const fleet = metrics.singleMetric();
+  fleet.addMetric('MonitorsDown', MetricUnit.Count, results.filter((r) => r.status === 'DOWN').length);
+  const latencies = results.filter((r) => r.status !== 'DOWN' && r.latencyMs !== undefined).map((r) => r.latencyMs as number);
+  if (latencies.length) {
+    const avg = latencies.reduce((a, b) => a + b, 0) / latencies.length;
+    const latency = metrics.singleMetric();
+    latency.addMetric('FleetLatency', MetricUnit.Milliseconds, Math.round(avg));
   }
 }
