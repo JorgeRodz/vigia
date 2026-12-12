@@ -91,8 +91,13 @@ export interface Incident {
 
 export type DemoMode = 'ok' | 'slow' | 'error';
 
-/** Evento que el checker envía a la Lambda de diagnóstico. */
+/**
+ * Evento que recibe la Lambda de diagnóstico.
+ * - OPENED / ESCALATED: diagnostica y envía alerta.
+ * - RESOLVED: envía aviso de recuperación.
+ * - MANUAL: vuelve a diagnosticar desde el panel, sin enviar correo.
+ */
 export interface IncidentEvent {
   incidentId: string;
-  event: 'OPENED' | 'RESOLVED' | 'REDIAGNOSE';
+  event: 'OPENED' | 'ESCALATED' | 'RESOLVED' | 'MANUAL';
 }

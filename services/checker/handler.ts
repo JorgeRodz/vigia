@@ -87,7 +87,7 @@ async function handleTransition(monitor: Monitor, result: ProbeResult): Promise<
   // Estaba lento y ahora está caído: escalamos y volvemos a diagnosticar con la nueva evidencia.
   if (next === 'DOWN' && prev === 'DEGRADED' && monitor.openIncidentId) {
     await updateIncident(monitor.openIncidentId, { kind: 'DOWN', evidence: result, diagnosisStatus: 'PENDING' });
-    await notify({ incidentId: monitor.openIncidentId, event: 'REDIAGNOSE' });
+    await notify({ incidentId: monitor.openIncidentId, event: 'ESCALATED' });
     logger.warn('Incidente escalado a caída', { monitorId: monitor.id, incidentId: monitor.openIncidentId });
     return monitor.openIncidentId;
   }
