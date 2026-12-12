@@ -1,0 +1,15 @@
+{
+  "app": "npx tsx bin/vigia.ts",
+  "watch": {
+    "include": ["bin/**", "lib/**", "services/**"],
+    "exclude": ["node_modules", "cdk.out", "web"]
+  },
+  "context": {
+    "@aws-cdk/core:checkSecretUsage": true,
+    "@aws-cdk/aws-iam:minimizePolicies": true,
+    "@aws-cdk/core:validateSnapshotRemovalPolicy": true,
+    "@aws-cdk/aws-s3:createDefaultLoggingPolicy": true,
+    "@aws-cdk/aws-lambda:recognizeLayerVersion": true,
+    "@aws-cdk/aws-cloudfront:defaultSecurityPolicyTLSv1.2_2021": true
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "name": "vigia",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Status page serverless con diagnóstico de incidentes por IA sobre AWS",
+  "license": "MIT",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "synth": "cdk synth",
+    "diff": "cdk diff",
+    "deploy": "cdk deploy",
+    "destroy": "cdk destroy"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "2.279.0",
+    "constructs": "10.8.1"
+  },
+  "devDependencies": {
+    "@aws-lambda-powertools/logger": "2.37.0",
+    "@aws-lambda-powertools/metrics": "2.37.0",
+    "@aws-sdk/client-bedrock-runtime": "3.1189.0",
+    "@aws-sdk/client-dynamodb": "3.1189.0",
+    "@aws-sdk/client-lambda": "3.1189.0",
+    "@aws-sdk/client-sns": "3.1189.0",
+    "@aws-sdk/lib-dynamodb": "3.1189.0",
+    "@types/aws-lambda": "8.10.165",
+    "@types/node": "22.20.8",
+    "aws-cdk": "2.1150.0",
+    "esbuild": "0.28.2",
+    "tsx": "4.23.15",
+    "typescript": "5.9.3"
+  }
+}
