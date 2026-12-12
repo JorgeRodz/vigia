@@ -94,13 +94,6 @@ function IncidentItem({ incident: inc, now }: { incident: Incident; now: number 
 
       <DiagnosisPanel incident={inc} />
 
-      {(inc.evidence.bodySnippet || inc.evidence.errorMessage) && (
-        <details className="evidence">
-          <summary>Evidencia técnica</summary>
-          {inc.evidence.errorMessage && <p className="muted">{inc.evidence.errorMessage}</p>}
-          {inc.evidence.bodySnippet && <pre>{inc.evidence.bodySnippet}</pre>}
-        </details>
-      )}
     </li>
   );
 }

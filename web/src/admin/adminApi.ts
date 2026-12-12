@@ -1,4 +1,4 @@
-import type { MonitorStatus } from '../api';
+import type { Evidence, Incident, MonitorStatus } from '../api';
 import { accessToken, SessionExpiredError } from './auth';
 
 export type DemoMode = 'ok' | 'slow' | 'error';
@@ -24,6 +24,20 @@ export interface MonitorInput {
   enabled: boolean;
   timeoutMs: number;
   degradedThresholdMs: number;
+}
+
+/** Evidencia completa de la revisión que abrió el incidente (solo para administradores). */
+export interface FullEvidence extends Evidence {
+  dnsMs?: number;
+  errorMessage?: string;
+  bodySnippet?: string;
+  responseHeaders?: Record<string, string>;
+  tlsIssuer?: string;
+  resolvedIp?: string;
+}
+
+export interface AdminIncident extends Omit<Incident, 'evidence'> {
+  evidence: FullEvidence;
 }
 
 export class AdminApiError extends Error {
@@ -59,6 +73,7 @@ export const adminApi = {
   updateMonitor: (id: string, changes: Partial<MonitorInput>) =>
     call<AdminMonitor>('PUT', `/api/admin/monitors/${encodeURIComponent(id)}`, changes),
   deleteMonitor: (id: string) => call<void>('DELETE', `/api/admin/monitors/${encodeURIComponent(id)}`),
+  listIncidents: (limit = 10) => call<{ incidents: AdminIncident[] }>('GET', `/api/admin/incidents?limit=${limit}`),
   rediagnose: (incidentId: string) =>
     call<{ incidentId: string; diagnosisStatus: string }>('POST', `/api/admin/incidents/${encodeURIComponent(incidentId)}/diagnose`),
   getDemo: () => call<{ mode: DemoMode }>('GET', '/api/admin/demo'),

@@ -16,7 +16,7 @@ import {
   updateIncident,
 } from '../shared/db.js';
 import { logger } from '../shared/powertools.js';
-import type { DemoMode, IncidentEvent, Monitor, MonitorStatus } from '../shared/types.js';
+import type { DemoMode, Incident, IncidentEvent, Monitor, MonitorStatus } from '../shared/types.js';
 import { HttpError, parseMonitorInput, type MonitorInput } from './validation.js';
 
 const DIAGNOSE_FUNCTION = requireEnv('DIAGNOSE_FUNCTION_NAME');
@@ -49,7 +49,7 @@ async function route(event: APIGatewayProxyEventV2): Promise<Result> {
     case 'GET /api/monitors/{id}/checks':
       return json(200, await getChecks(id, event.queryStringParameters?.hours));
     case 'GET /api/incidents':
-      return json(200, { incidents: await listIncidents(clampInt(event.queryStringParameters?.limit, 1, 50, 20)) });
+      return json(200, { incidents: (await listIncidents(incidentLimit(event))).map(toPublicIncident) });
     case 'GET /api/demo/target':
       return demoTarget();
 
@@ -63,6 +63,8 @@ async function route(event: APIGatewayProxyEventV2): Promise<Result> {
     case 'DELETE /api/admin/monitors/{id}':
       await deleteMonitor(id);
       return json(204);
+    case 'GET /api/admin/incidents':
+      return json(200, { incidents: await listIncidents(incidentLimit(event)) });
     case 'POST /api/admin/incidents/{id}/diagnose':
       return json(202, await rediagnose(id));
     case 'GET /api/admin/demo':
@@ -148,6 +150,18 @@ async function demoTarget(): Promise<Result> {
   }
   return json(200, { status: 'ok', service: 'Tienda Demo', version: '1.4.2' });
 }
+
+/**
+ * Versión pública de un incidente: solo el resumen de la evidencia.
+ * La IP, los headers, el texto de la respuesta y el mensaje de error pueden revelar
+ * detalles internos del sitio monitoreado; esos quedan para el panel (/api/admin/incidents).
+ */
+function toPublicIncident(incident: Incident) {
+  const { at, status, httpStatus, latencyMs, errorCode, tlsDaysLeft } = incident.evidence;
+  return { ...incident, evidence: { at, status, httpStatus, latencyMs, errorCode, tlsDaysLeft } };
+}
+
+const incidentLimit = (event: APIGatewayProxyEventV2) => clampInt(event.queryStringParameters?.limit, 1, 50, 20);
 
 // ---------- Administración ----------
 

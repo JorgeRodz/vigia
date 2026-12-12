@@ -1,10 +1,51 @@
-import { useState } from 'react';
-import { publicApi } from '../api';
+import { useContext, useEffect, useState } from 'react';
 import { StatusIcon, StatusPill } from '../components/StatusIcon';
-import { fmtDateTime, modelLabel } from '../format';
+import { fmtDateTime, fmtMs, modelLabel } from '../format';
 import { usePolling } from '../hooks';
-import { adminApi } from './adminApi';
-import { useAction } from './context';
+import { adminApi, type FullEvidence } from './adminApi';
+import { SessionExpiredError } from './auth';
+import { SessionContext, useAction } from './context';
+
+/** Evidencia técnica completa: solo visible para administradores. */
+function EvidenceDetails({ evidence: e }: { evidence: FullEvidence }) {
+  const rows: [string, string | undefined][] = [
+    ['Código HTTP', e.httpStatus?.toString()],
+    ['Código de error', e.errorCode],
+    ['Latencia', e.latencyMs != null ? fmtMs(e.latencyMs) : undefined],
+    ['DNS', e.dnsMs != null ? fmtMs(e.dnsMs) : undefined],
+    ['IP resuelta', e.resolvedIp],
+    ['Certificado', e.tlsIssuer ? `${e.tlsIssuer}${e.tlsDaysLeft != null ? ` · ${e.tlsDaysLeft} días` : ''}` : undefined],
+  ];
+  const headers = Object.entries(e.responseHeaders ?? {});
+  return (
+    <details className="evidence">
+      <summary>Evidencia técnica</summary>
+      <dl className="evidence-grid">
+        {rows
+          .filter(([, v]) => v)
+          .map(([k, v]) => (
+            <div key={k}>
+              <dt>{k}</dt>
+              <dd>{v}</dd>
+            </div>
+          ))}
+      </dl>
+      {e.errorMessage && <p className="muted">{e.errorMessage}</p>}
+      {e.bodySnippet && (
+        <>
+          <h4>Respuesta del sitio</h4>
+          <pre>{e.bodySnippet}</pre>
+        </>
+      )}
+      {headers.length > 0 && (
+        <>
+          <h4>Headers</h4>
+          <pre>{headers.map(([k, v]) => `${k}: ${v}`).join('\n')}</pre>
+        </>
+      )}
+    </details>
+  );
+}
 
 /** Incidentes recientes con la opción de volver a pedir el diagnóstico a la IA. */
 export function IncidentsAdmin() {
@@ -13,9 +54,13 @@ export function IncidentsAdmin() {
   const action = useAction();
   // Mientras algún diagnóstico está en curso, consulta más seguido para mostrar el resultado en cuanto llegue.
   const [fast, setFast] = useState(false);
-  const list = usePolling((signal) => publicApi.incidents(10, signal), fast ? 4_000 : 30_000, String(version));
+  const list = usePolling(() => adminApi.listIncidents(10), fast ? 4_000 : 30_000, String(version));
   const incidents = list.data?.incidents ?? [];
   const anyPending = incidents.some((i) => i.diagnosisStatus === 'PENDING');
+  const { onSessionExpired } = useContext(SessionContext);
+  useEffect(() => {
+    if (list.error instanceof SessionExpiredError) onSessionExpired();
+  }, [list.error, onSessionExpired]);
   if (anyPending !== fast) setFast(anyPending);
 
   const rediagnose = (id: string) => {
@@ -32,8 +77,8 @@ export function IncidentsAdmin() {
         <div>
           <h2 id="incidents-title">Incidentes</h2>
           <p className="muted">
-            Pide un nuevo diagnóstico, por ejemplo después de cambiar de modelo en Bedrock. El detalle completo se ve en la{' '}
-            <a href="/">página pública</a>.
+            Pide un nuevo diagnóstico (por ejemplo, después de cambiar de modelo en Bedrock) y revisa la evidencia técnica, que no
+            se muestra en la <a href="/">página pública</a>.
           </p>
         </div>
       </header>
@@ -71,6 +116,9 @@ export function IncidentsAdmin() {
               <button type="button" className="btn btn-small" disabled={pending || action.busy} onClick={() => rediagnose(inc.id)}>
                 Volver a diagnosticar
               </button>
+              <div className="admin-incident-evidence">
+                <EvidenceDetails evidence={inc.evidence} />
+              </div>
             </li>
           );
         })}

@@ -201,6 +201,7 @@ export class VigiaStack extends Stack {
     addRoute(HttpMethod.POST, '/api/admin/monitors', authorizer);
     addRoute(HttpMethod.PUT, '/api/admin/monitors/{id}', authorizer);
     addRoute(HttpMethod.DELETE, '/api/admin/monitors/{id}', authorizer);
+    addRoute(HttpMethod.GET, '/api/admin/incidents', authorizer);
     addRoute(HttpMethod.POST, '/api/admin/incidents/{id}/diagnose', authorizer);
     addRoute(HttpMethod.GET, '/api/admin/demo', authorizer);
     addRoute(HttpMethod.PUT, '/api/admin/demo', authorizer);

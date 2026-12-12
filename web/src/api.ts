@@ -55,14 +55,13 @@ export interface Diagnosis {
   generadoEn: string;
 }
 
+/** Resumen público de la evidencia (el detalle completo solo está en el panel). */
 export interface Evidence {
   at: string;
   status: CheckStatus;
   httpStatus?: number;
   latencyMs?: number;
   errorCode?: string;
-  errorMessage?: string;
-  bodySnippet?: string;
   tlsDaysLeft?: number;
 }
 
