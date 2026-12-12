@@ -16,6 +16,6 @@
     "types": ["node"],
     "noEmit": true
   },
-  "include": ["bin/**/*.ts", "lib/**/*.ts", "services/**/*.ts"],
+  "include": ["bin/**/*.ts", "lib/**/*.ts", "services/**/*.ts", "scripts/**/*.mts"],
   "exclude": ["node_modules", "cdk.out", "web"]
 }
