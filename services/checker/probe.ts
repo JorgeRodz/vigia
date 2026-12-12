@@ -1,5 +1,6 @@
 import { lookup } from 'node:dns/promises';
 import { connect, type PeerCertificate } from 'node:tls';
+import { isPrivateIp } from '../shared/net.js';
 import type { CheckStatus, Monitor, ProbeResult } from '../shared/types.js';
 
 const BODY_SNIPPET_BYTES = 1_500;
@@ -31,6 +32,10 @@ async function probeOnce(monitor: Monitor): Promise<ProbeResult> {
     result.resolvedIp = address;
   } catch (err) {
     return { ...result, ...describeError(err), dnsMs: Math.round(performance.now() - dnsStart) };
+  }
+  // Un dominio público que resuelve a una IP interna (DNS rebinding) no se revisa.
+  if (result.resolvedIp && isPrivateIp(result.resolvedIp)) {
+    return { ...result, errorCode: 'PRIVATE_IP_BLOCKED', errorMessage: 'El dominio resuelve a una IP interna; no se revisa por seguridad' };
   }
 
   // 2) HTTP y certificado TLS en paralelo.
