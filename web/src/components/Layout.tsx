@@ -1,3 +1,5 @@
+import type { ReactNode } from 'react';
+
 export function Logo() {
   return (
     <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true" className="logo">
@@ -8,7 +10,7 @@ export function Logo() {
   );
 }
 
-export function Header({ admin = false }: { admin?: boolean }) {
+export function Header({ admin = false, actions }: { admin?: boolean; actions?: ReactNode }) {
   return (
     <header className="site-header">
       <div className="site-header-inner">
@@ -17,8 +19,9 @@ export function Header({ admin = false }: { admin?: boolean }) {
           <span>Vigía</span>
           <span className="brand-sub">{admin ? 'Administración' : 'Estado de los servicios'}</span>
         </a>
-        <nav>
+        <nav className="site-nav">
           {admin ? <a href="/">Ver página pública</a> : <a href="/admin">Administración</a>}
+          {actions}
         </nav>
       </div>
     </header>
